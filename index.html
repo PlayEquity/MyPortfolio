@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PortfolioLab — Indian Equity Portfolio Simulator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#0f1117;--card:#1a1d27;--card2:#222633;--bdr:#2a2e3d;--tx:#e4e6ed;--txm:#8b8fa3;--acc:#6366f1;--accl:#818cf8;--grn:#22c55e;--grn2:rgba(34,197,94,.12);--red:#ef4444;--red2:rgba(239,68,68,.12);--yel:#eab308;--yel2:rgba(234,179,8,.12);--blu:#3b82f6;--blu2:rgba(59,130,246,.12)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+a{color:var(--accl);text-decoration:none}
+.hidden{display:none!important}
+
+/* LANDING */
+.landing{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px}
+.landing h1{font-size:42px;font-weight:800;letter-spacing:-1.5px;background:linear-gradient(135deg,#818cf8,#6366f1,#4f46e5);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+.landing .sub{color:var(--txm);font-size:16px;margin-bottom:40px;max-width:500px}
+.landing .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;max-width:800px;margin-bottom:40px;text-align:left}
+.landing .feat{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:16px}
+.landing .feat h3{font-size:13px;margin-bottom:4px}
+.landing .feat p{font-size:12px;color:var(--txm)}
+.btn{padding:10px 20px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-lg{padding:14px 32px;font-size:16px;border-radius:12px}
+.btn-p{background:var(--acc);color:#fff}.btn-p:hover{background:var(--accl)}
+.btn-s{background:var(--card);color:var(--tx);border:1px solid var(--bdr)}.btn-s:hover{background:var(--card2)}
+.btn-d{background:var(--red);color:#fff}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-g{background:#fff;color:#333;display:flex;align-items:center;gap:10px;font-size:15px;padding:12px 28px;border-radius:10px;border:1px solid #ddd}
+.btn-g:hover{background:#f5f5f5}
+.btn-g svg{width:20px;height:20px}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#1e1b4b,#312e81);padding:16px 28px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.header h1{font-size:18px;font-weight:700;letter-spacing:-.5px}
+.header .sub2{color:var(--txm);font-size:12px;margin-top:1px}
+.hdr-r{display:flex;gap:10px;align-items:center;font-size:13px}
+.badge{background:var(--acc);color:#fff;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.user-pill{background:var(--card);border:1px solid var(--bdr);padding:4px 12px;border-radius:16px;font-size:12px;display:flex;align-items:center;gap:6px}
+.user-pill img{width:20px;height:20px;border-radius:50%}
+
+/* TABS */
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--bdr);padding:0 20px;overflow-x:auto}
+.tab{padding:12px 18px;cursor:pointer;font-size:13px;font-weight:500;color:var(--txm);border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap}
+.tab:hover{color:var(--tx);background:var(--card2)}
+.tab.active{color:var(--accl);border-bottom-color:var(--acc)}
+
+/* CONTENT */
+.content{padding:20px;max-width:1440px;margin:0 auto}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:18px}
+.ct{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--txm);margin-bottom:8px}
+.metric{font-size:26px;font-weight:700;letter-spacing:-.8px}
+.msub{font-size:12px;color:var(--txm);margin-top:3px}
+.pos{color:var(--grn)}.neg{color:var(--red)}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;font-weight:600;color:var(--txm);font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bdr)}
+td{padding:8px 10px;border-bottom:1px solid var(--bdr)}
+tr:hover{background:var(--card2)}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600}
+.tg{background:var(--grn2);color:var(--grn)}.tr{background:var(--red2);color:var(--red)}.ty{background:var(--yel2);color:var(--yel)}.tb{background:var(--blu2);color:var(--blu)}
+
+/* PROGRESS */
+.pbar{height:8px;background:var(--bdr);border-radius:4px;overflow:hidden;margin-top:4px}
+.pfill{height:100%;border-radius:4px;transition:width .5s}
+.sbar{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.slbl{width:110px;font-size:12px;font-weight:600}
+.spct{width:40px;text-align:right;font-size:12px;font-weight:600}
+
+/* CONVICTION */
+.cdots{display:flex;gap:2px}
+.cdot{width:7px;height:7px;border-radius:50%;background:var(--bdr)}
+.cdot.f{background:var(--acc)}
+.scircle{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid}
+
+/* WIZARD */
+.wizard{max-width:700px;margin:40px auto;padding:0 20px}
+.wizard h2{font-size:22px;font-weight:700;margin-bottom:6px}
+.wizard .wsub{color:var(--txm);font-size:14px;margin-bottom:24px}
+.wstep{display:none}.wstep.active{display:block}
+.wsteps{display:flex;gap:8px;margin-bottom:28px}
+.wdot{width:32px;height:4px;border-radius:2px;background:var(--bdr)}
+.wdot.done{background:var(--acc)}
+.wdot.cur{background:var(--accl)}
+.winput{background:var(--bg);border:1px solid var(--bdr);color:var(--tx);padding:10px 14px;border-radius:8px;font-size:14px;width:100%}
+.winput:focus{outline:none;border-color:var(--acc)}
+.wlabel{font-size:13px;font-weight:600;margin-bottom:6px;display:block}
+.wgroup{margin-bottom:18px}
+.wchip{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--bdr);background:var(--card);margin:4px;transition:all .2s;user-select:none}
+.wchip:hover{border-color:var(--acc)}
+.wchip.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+.wchip .x{font-size:14px;margin-left:2px}
+.stock-search{position:relative}
+.stock-results{position:absolute;top:100%;left:0;right:0;background:var(--card);border:1px solid var(--bdr);border-radius:8px;max-height:240px;overflow-y:auto;z-index:50;display:none}
+.stock-results.show{display:block}
+.sresult{padding:10px 14px;cursor:pointer;font-size:13px;display:flex;justify-content:space-between}
+.sresult:hover{background:var(--card2)}
+.sresult .sym{font-weight:600}
+.sresult .sec{color:var(--txm);font-size:11px}
+.picked-stocks{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+
+/* MODAL */
+.modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.mcontent{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:24px;max-width:700px;width:92%;max-height:85vh;overflow-y:auto}
+.mcontent h2{font-size:17px;margin-bottom:14px}
+.closebtn{float:right;cursor:pointer;font-size:18px;color:var(--txm);background:none;border:none}
+.closebtn:hover{color:var(--tx)}
+
+/* FORM */
+.finput{background:var(--bg);border:1px solid var(--bdr);color:var(--tx);padding:8px 12px;border-radius:6px;font-size:13px}
+textarea.finput{width:100%;resize:vertical}
+select.finput{appearance:auto}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+
+.flx{display:flex;justify-content:space-between;align-items:center}
+.mt{margin-top:14px}.mb{margin-bottom:14px}
+.alert{padding:10px 16px;border-radius:8px;font-size:13px;display:flex;align-items:center;gap:8px}
+.alert-i{background:var(--blu2);border:1px solid rgba(59,130,246,.3)}
+.alert-w{background:var(--yel2);border:1px solid rgba(234,179,8,.3)}
+
+@media(max-width:768px){
+  .content{padding:12px}
+  .g4{grid-template-columns:1fr 1fr}
+  .g2,.g3{grid-template-columns:1fr}
+  .header{padding:12px}
+  .landing h1{font-size:28px}
+  .fgrid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- =============== SCREENS =============== -->
+<div id="screen-landing" class="landing">
+  <h1>PortfolioLab</h1>
+  <p class="sub">Institutional-grade Indian equity portfolio simulator. Build, track, and optimize your virtual NSE portfolio with discipline.</p>
+  <div class="features">
+    <div class="feat"><h3>Custom Sectors</h3><p>Choose any combination of sectors and stocks to invest in</p></div>
+    <div class="feat"><h3>200+ NSE Stocks</h3><p>Pre-loaded database with search — pick and build your portfolio</p></div>
+    <div class="feat"><h3>Scoring System</h3><p>Rate every holding 0-100 with conviction scores and bear cases</p></div>
+    <div class="feat"><h3>Cloud Sync</h3><p>Sign in with Google to save across devices. Works offline too.</p></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-g" onclick="signInGoogle()">
+      <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Sign in with Google
+    </button>
+    <button class="btn btn-p btn-lg" onclick="startGuest()">Continue as Guest</button>
+  </div>
+  <p style="color:var(--txm);font-size:12px;margin-top:16px">Guest mode saves locally in your browser. Sign in to sync across devices.</p>
+  <div id="firebase-warning" class="hidden" style="margin-top:20px;max-width:500px">
+    <div class="alert alert-w">Firebase not configured. Guest mode only. See Settings &gt; Firebase Setup after starting.</div>
+  </div>
+</div>
+
+<div id="screen-wizard" class="hidden">
+  <div class="wizard">
+    <div class="wsteps" id="wsteps"></div>
+
+    <!-- Step 1: Capital -->
+    <div class="wstep active" data-step="0">
+      <h2>Starting Capital</h2>
+      <p class="wsub">How much virtual capital would you like to invest?</p>
+      <div class="wgroup">
+        <label class="wlabel">Initial Capital (INR)</label>
+        <input type="number" class="winput" id="w-capital" value="100000" min="10000" step="1000">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+        <button class="btn btn-s btn-sm" onclick="document.getElementById('w-capital').value=100000">1 Lakh</button>
+        <button class="btn btn-s btn-sm" onclick="document.getElementById('w-capital').value=500000">5 Lakh</button>
+        <button class="btn btn-s btn-sm" onclick="document.getElementById('w-capital').value=1000000">10 Lakh</button>
+        <button class="btn btn-s btn-sm" onclick="document.getElementById('w-capital').value=2500000">25 Lakh</button>
+      </div>
+      <div class="flx"><div></div><button class="btn btn-p" onclick="wizNext()">Next</button></div>
+    </div>
+
+    <!-- Step 2: Sectors -->
+    <div class="wstep" data-step="1">
+      <h2>Choose Your Sectors</h2>
+      <p class="wsub">Select 2-8 sectors to diversify across. You can add custom sectors too.</p>
+      <div id="sector-chips"></div>
+      <div class="wgroup mt">
+        <label class="wlabel">Add Custom Sector</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" class="winput" id="w-custom-sector" placeholder="e.g., Defence, EV, Green Energy..." style="flex:1">
+          <button class="btn btn-s" onclick="addCustomSector()">Add</button>
+        </div>
+      </div>
+      <div id="selected-sectors-summary" class="mt" style="font-size:13px;color:var(--txm)"></div>
+      <div class="flx mt"><button class="btn btn-s" onclick="wizPrev()">Back</button><button class="btn btn-p" onclick="wizNext()">Next</button></div>
+    </div>
+
+    <!-- Step 3: Stocks per sector -->
+    <div class="wstep" data-step="2">
+      <h2>Stocks Per Sector</h2>
+      <p class="wsub">How many stocks in each sector? Minimum 2 per sector.</p>
+      <div id="stocks-per-sector"></div>
+      <div id="total-stocks-summary" class="mt" style="font-size:14px;font-weight:600"></div>
+      <div class="flx mt"><button class="btn btn-s" onclick="wizPrev()">Back</button><button class="btn btn-p" onclick="wizNext()">Next</button></div>
+    </div>
+
+    <!-- Step 4: Position limits -->
+    <div class="wstep" data-step="3">
+      <h2>Position Limits</h2>
+      <p class="wsub">Set guardrails for concentration risk.</p>
+      <div class="wgroup">
+        <label class="wlabel">Max Single Stock Allocation (%)</label>
+        <input type="number" class="winput" id="w-max-stock" value="10" min="1" max="100">
+      </div>
+      <div class="wgroup">
+        <label class="wlabel">Min Single Stock Allocation (%)</label>
+        <input type="number" class="winput" id="w-min-stock" value="2" min="0" max="50">
+      </div>
+      <div class="wgroup">
+        <label class="wlabel">Max Sector Allocation (%)</label>
+        <input type="number" class="winput" id="w-max-sector" value="35" min="10" max="100">
+      </div>
+      <div class="wgroup">
+        <label class="wlabel">Min Sector Allocation (%)</label>
+        <input type="number" class="winput" id="w-min-sector" value="15" min="0" max="50">
+      </div>
+      <div class="flx mt"><button class="btn btn-s" onclick="wizPrev()">Back</button><button class="btn btn-p" onclick="wizNext()">Next</button></div>
+    </div>
+
+    <!-- Step 5: Pick stocks -->
+    <div class="wstep" data-step="4">
+      <h2>Build Your Portfolio</h2>
+      <p class="wsub">Search and add stocks to each sector. Set quantity and price for each.</p>
+      <div class="alert alert-i mb">Tip: search by company name or ticker. The sector filter shows stocks matching your chosen sectors.</div>
+      <div id="stock-picker-sectors"></div>
+      <div class="flx mt"><button class="btn btn-s" onclick="wizPrev()">Back</button><button class="btn btn-p" onclick="wizFinish()">Launch Portfolio</button></div>
+    </div>
+
+    <!-- Step 5b: Template option -->
+    <div class="wstep" data-step="5">
+      <h2>Start From a Template?</h2>
+      <p class="wsub">You can begin with a pre-built portfolio or start blank and pick your own stocks.</p>
+      <div class="grid g2">
+        <div class="card" style="cursor:pointer;text-align:center" onclick="useTemplate()">
+          <h3 style="margin-bottom:8px">Use Template Portfolio</h3>
+          <p style="font-size:13px;color:var(--txm)">20 stocks across Banking, IT, Pharma, FMCG. Pre-scored with thesis and bear cases. You can modify everything after.</p>
+          <div class="mt"><span class="tag tb">Recommended for beginners</span></div>
+        </div>
+        <div class="card" style="cursor:pointer;text-align:center" onclick="wizGotoStep(0)">
+          <h3 style="margin-bottom:8px">Build Custom Portfolio</h3>
+          <p style="font-size:13px;color:var(--txm)">Choose your own sectors, number of stocks, position limits, and hand-pick every holding.</p>
+          <div class="mt"><span class="tag ty">Full control</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="screen-app" class="hidden">
+  <div class="header">
+    <div>
+      <h1>PortfolioLab</h1>
+      <div class="sub2" id="app-subtitle">NSE-Only Simulation</div>
+    </div>
+    <div class="hdr-r">
+      <span class="badge">SIMULATION</span>
+      <span id="clock" style="color:var(--txm);font-size:12px"></span>
+      <div class="user-pill" id="user-pill">
+        <span id="user-name">Guest</span>
+        <button class="btn btn-sm btn-s" onclick="signOut()" id="signout-btn" style="padding:2px 8px;font-size:10px">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs" id="maintabs">
+    <div class="tab active" data-tab="dashboard">Dashboard</div>
+    <div class="tab" data-tab="holdings">Holdings</div>
+    <div class="tab" data-tab="sectors">Sectors</div>
+    <div class="tab" data-tab="trades">Trades</div>
+    <div class="tab" data-tab="tax">Tax</div>
+    <div class="tab" data-tab="benchmarks">Benchmarks</div>
+    <div class="tab" data-tab="watchlist">Watchlist</div>
+    <div class="tab" data-tab="health">Health</div>
+    <div class="tab" data-tab="review">IC Review</div>
+    <div class="tab" data-tab="settings">Settings</div>
+  </div>
+
+  <div class="content" id="app-content"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal"><div class="mcontent" id="modal-body"></div></div>
+
+<script>
+// ======================== NSE STOCK DATABASE ========================
+const NSE_DB=[
+// Banking & Financial Services
+{s:'HDFCBANK',n:'HDFC Bank',sec:'Banking'},{s:'ICICIBANK',n:'ICICI Bank',sec:'Banking'},{s:'KOTAKBANK',n:'Kotak Mahindra Bank',sec:'Banking'},{s:'SBIN',n:'SBI',sec:'Banking'},{s:'AXISBANK',n:'Axis Bank',sec:'Banking'},{s:'INDUSINDBK',n:'IndusInd Bank',sec:'Banking'},{s:'FEDERALBNK',n:'Federal Bank',sec:'Banking'},{s:'IDFCFIRSTB',n:'IDFC First Bank',sec:'Banking'},{s:'BANDHANBNK',n:'Bandhan Bank',sec:'Banking'},{s:'PNB',n:'Punjab National Bank',sec:'Banking'},{s:'BANKBARODA',n:'Bank of Baroda',sec:'Banking'},{s:'CANBK',n:'Canara Bank',sec:'Banking'},
+{s:'BAJFINANCE',n:'Bajaj Finance',sec:'Financial Services'},{s:'BAJAJFINSV',n:'Bajaj Finserv',sec:'Financial Services'},{s:'CHOLAFIN',n:'Chola Finance',sec:'Financial Services'},{s:'SHRIRAMFIN',n:'Shriram Finance',sec:'Financial Services'},{s:'MUTHOOTFIN',n:'Muthoot Finance',sec:'Financial Services'},{s:'MANAPPURAM',n:'Manappuram Finance',sec:'Financial Services'},{s:'HDFCAMC',n:'HDFC AMC',sec:'Financial Services'},{s:'SBILIFE',n:'SBI Life Insurance',sec:'Financial Services'},{s:'HDFCLIFE',n:'HDFC Life Insurance',sec:'Financial Services'},{s:'ICICIPRULI',n:'ICICI Pru Life',sec:'Financial Services'},{s:'ICICIGI',n:'ICICI Lombard',sec:'Financial Services'},{s:'SBICARD',n:'SBI Card',sec:'Financial Services'},
+// IT
+{s:'TCS',n:'TCS',sec:'IT'},{s:'INFY',n:'Infosys',sec:'IT'},{s:'HCLTECH',n:'HCL Technologies',sec:'IT'},{s:'WIPRO',n:'Wipro',sec:'IT'},{s:'LTIM',n:'LTIMindtree',sec:'IT'},{s:'TECHM',n:'Tech Mahindra',sec:'IT'},{s:'COFORGE',n:'Coforge',sec:'IT'},{s:'PERSISTENT',n:'Persistent Systems',sec:'IT'},{s:'MPHASIS',n:'Mphasis',sec:'IT'},{s:'OFSS',n:'Oracle Financial',sec:'IT'},{s:'TATAELXSI',n:'Tata Elxsi',sec:'IT'},{s:'LTTS',n:'L&T Technology Services',sec:'IT'},{s:'KPITTECH',n:'KPIT Technologies',sec:'IT'},{s:'CYIENT',n:'Cyient',sec:'IT'},{s:'BIRLASOFT',n:'Birlasoft',sec:'IT'},{s:'ROUTE',n:'Route Mobile',sec:'IT'},
+// Pharma
+{s:'SUNPHARMA',n:'Sun Pharma',sec:'Pharma'},{s:'DRREDDY',n:"Dr Reddy's Labs",sec:'Pharma'},{s:'CIPLA',n:'Cipla',sec:'Pharma'},{s:'MANKIND',n:'Mankind Pharma',sec:'Pharma'},{s:'LUPIN',n:'Lupin',sec:'Pharma'},{s:'DIVISLAB',n:"Divi's Labs",sec:'Pharma'},{s:'AUROPHARMA',n:'Aurobindo Pharma',sec:'Pharma'},{s:'TORNTPHARM',n:'Torrent Pharma',sec:'Pharma'},{s:'ALKEM',n:'Alkem Labs',sec:'Pharma'},{s:'IPCALAB',n:'Ipca Labs',sec:'Pharma'},{s:'BIOCON',n:'Biocon',sec:'Pharma'},{s:'GLENMARK',n:'Glenmark Pharma',sec:'Pharma'},{s:'LAURUSLABS',n:'Laurus Labs',sec:'Pharma'},{s:'SYNGENE',n:'Syngene International',sec:'Pharma'},{s:'NATCOPHARM',n:'Natco Pharma',sec:'Pharma'},{s:'GRANULES',n:'Granules India',sec:'Pharma'},
+// FMCG
+{s:'ITC',n:'ITC',sec:'FMCG'},{s:'HINDUNILVR',n:'Hindustan Unilever',sec:'FMCG'},{s:'NESTLEIND',n:'Nestle India',sec:'FMCG'},{s:'BRITANNIA',n:'Britannia Industries',sec:'FMCG'},{s:'MARICO',n:'Marico',sec:'FMCG'},{s:'DABUR',n:'Dabur India',sec:'FMCG'},{s:'GODREJCP',n:'Godrej Consumer',sec:'FMCG'},{s:'COLPAL',n:'Colgate-Palmolive',sec:'FMCG'},{s:'TATACONSUM',n:'Tata Consumer',sec:'FMCG'},{s:'VBL',n:'Varun Beverages',sec:'FMCG'},{s:'EMAMILTD',n:'Emami',sec:'FMCG'},{s:'JYOTHYLABS',n:'Jyothy Labs',sec:'FMCG'},
+// Auto
+{s:'TATAMOTORS',n:'Tata Motors',sec:'Auto'},{s:'MARUTI',n:'Maruti Suzuki',sec:'Auto'},{s:'M&M',n:'Mahindra & Mahindra',sec:'Auto'},{s:'BAJAJ-AUTO',n:'Bajaj Auto',sec:'Auto'},{s:'HEROMOTOCO',n:'Hero MotoCorp',sec:'Auto'},{s:'EICHERMOT',n:'Eicher Motors',sec:'Auto'},{s:'ASHOKLEY',n:'Ashok Leyland',sec:'Auto'},{s:'TVSMOTOR',n:'TVS Motor',sec:'Auto'},{s:'BHARATFORG',n:'Bharat Forge',sec:'Auto'},{s:'MOTHERSON',n:'Motherson Sumi',sec:'Auto'},{s:'BALKRISIND',n:'Balkrishna Ind',sec:'Auto'},{s:'APOLLOTYRE',n:'Apollo Tyres',sec:'Auto'},{s:'BOSCHLTD',n:'Bosch',sec:'Auto'},{s:'EXIDEIND',n:'Exide Industries',sec:'Auto'},
+// Energy & Power
+{s:'RELIANCE',n:'Reliance Industries',sec:'Energy'},{s:'ONGC',n:'ONGC',sec:'Energy'},{s:'BPCL',n:'BPCL',sec:'Energy'},{s:'IOC',n:'Indian Oil Corp',sec:'Energy'},{s:'GAIL',n:'GAIL India',sec:'Energy'},{s:'HINDPETRO',n:'HPCL',sec:'Energy'},{s:'PETRONET',n:'Petronet LNG',sec:'Energy'},
+{s:'NTPC',n:'NTPC',sec:'Power'},{s:'POWERGRID',n:'Power Grid Corp',sec:'Power'},{s:'TATAPOWER',n:'Tata Power',sec:'Power'},{s:'NHPC',n:'NHPC',sec:'Power'},{s:'SJVN',n:'SJVN',sec:'Power'},{s:'IREDA',n:'IREDA',sec:'Power'},{s:'PFC',n:'PFC',sec:'Power'},{s:'RECLTD',n:'REC Ltd',sec:'Power'},
+{s:'ADANIENT',n:'Adani Enterprises',sec:'Conglomerate'},{s:'ADANIGREEN',n:'Adani Green Energy',sec:'Power'},{s:'ADANIPORTS',n:'Adani Ports',sec:'Infrastructure'},
+// Metals & Mining
+{s:'TATASTEEL',n:'Tata Steel',sec:'Metals'},{s:'JSWSTEEL',n:'JSW Steel',sec:'Metals'},{s:'HINDALCO',n:'Hindalco',sec:'Metals'},{s:'VEDL',n:'Vedanta',sec:'Metals'},{s:'NATIONALUM',n:'NALCO',sec:'Metals'},{s:'NMDC',n:'NMDC',sec:'Metals'},{s:'COALINDIA',n:'Coal India',sec:'Metals'},{s:'SAIL',n:'SAIL',sec:'Metals'},{s:'JINDALSTEL',n:'Jindal Steel',sec:'Metals'},
+// Capital Goods & Defence
+{s:'LT',n:'Larsen & Toubro',sec:'Capital Goods'},{s:'SIEMENS',n:'Siemens',sec:'Capital Goods'},{s:'ABB',n:'ABB India',sec:'Capital Goods'},{s:'HAVELLS',n:'Havells India',sec:'Capital Goods'},{s:'CROMPTON',n:'Crompton Greaves',sec:'Capital Goods'},{s:'VOLTAS',n:'Voltas',sec:'Capital Goods'},{s:'CUMMINSIND',n:'Cummins India',sec:'Capital Goods'},{s:'THERMAX',n:'Thermax',sec:'Capital Goods'},
+{s:'BEL',n:'Bharat Electronics',sec:'Defence'},{s:'HAL',n:'Hindustan Aeronautics',sec:'Defence'},{s:'BHEL',n:'BHEL',sec:'Defence'},
+// Cement
+{s:'ULTRACEMCO',n:'UltraTech Cement',sec:'Cement'},{s:'SHREECEM',n:'Shree Cement',sec:'Cement'},{s:'AMBUJACEM',n:'Ambuja Cements',sec:'Cement'},{s:'ACC',n:'ACC',sec:'Cement'},{s:'DALMIACEM',n:'Dalmia Bharat',sec:'Cement'},{s:'RAMCOCEM',n:'Ramco Cements',sec:'Cement'},
+// Chemicals
+{s:'PIDILITIND',n:'Pidilite Industries',sec:'Chemicals'},{s:'SRF',n:'SRF',sec:'Chemicals'},{s:'AARTIIND',n:'Aarti Industries',sec:'Chemicals'},{s:'DEEPAKNTR',n:'Deepak Nitrite',sec:'Chemicals'},{s:'CLEAN',n:'Clean Science',sec:'Chemicals'},{s:'NAVINFLUOR',n:'Navin Fluorine',sec:'Chemicals'},{s:'ATUL',n:'Atul',sec:'Chemicals'},
+// Real Estate
+{s:'DLF',n:'DLF',sec:'Real Estate'},{s:'GODREJPROP',n:'Godrej Properties',sec:'Real Estate'},{s:'OBEROIRLTY',n:'Oberoi Realty',sec:'Real Estate'},{s:'PRESTIGE',n:'Prestige Estates',sec:'Real Estate'},{s:'LODHA',n:'Macrotech Developers',sec:'Real Estate'},{s:'BRIGADE',n:'Brigade Enterprises',sec:'Real Estate'},
+// Telecom
+{s:'BHARTIARTL',n:'Bharti Airtel',sec:'Telecom'},{s:'IDEA',n:'Vodafone Idea',sec:'Telecom'},
+// Consumer & Retail
+{s:'TITAN',n:'Titan Company',sec:'Consumer'},{s:'TRENT',n:'Trent',sec:'Consumer'},{s:'DMART',n:'Avenue Supermarts',sec:'Consumer'},{s:'PAGEIND',n:'Page Industries',sec:'Consumer'},{s:'BATAINDIA',n:'Bata India',sec:'Consumer'},{s:'DEVYANI',n:'Devyani International',sec:'Consumer'},{s:'JUBLFOOD',n:'Jubilant FoodWorks',sec:'Consumer'},
+// Healthcare
+{s:'APOLLOHOSP',n:'Apollo Hospitals',sec:'Healthcare'},{s:'FORTIS',n:'Fortis Healthcare',sec:'Healthcare'},{s:'MAXHEALTH',n:'Max Healthcare',sec:'Healthcare'},{s:'STARHEALTH',n:'Star Health',sec:'Healthcare'},
+// Others
+{s:'ASIANPAINT',n:'Asian Paints',sec:'Paints'},{s:'BERGEPAINT',n:'Berger Paints',sec:'Paints'},
+{s:'PIIND',n:'PI Industries',sec:'Agri Chemicals'},{s:'UPL',n:'UPL',sec:'Agri Chemicals'},
+{s:'INDIGO',n:'InterGlobe Aviation',sec:'Aviation'},{s:'IRCTC',n:'IRCTC',sec:'Travel'},
+{s:'ZOMATO',n:'Zomato',sec:'Digital Platform'},{s:'POLICYBZR',n:'PB Fintech',sec:'Digital Platform'},{s:'NYKAA',n:'FSN E-Commerce',sec:'Digital Platform'},{s:'PAYTM',n:'One97 Communications',sec:'Digital Platform'},
+{s:'LICI',n:'LIC of India',sec:'Financial Services'},
+{s:'HINDPETRO',n:'HPCL',sec:'Energy'}
+];
+
+const ALL_SECTORS=[...new Set(NSE_DB.map(x=>x.sec))].sort();
+const SECTOR_COLORS={'Banking':'#6366f1','Financial Services':'#818cf8','IT':'#3b82f6','Pharma':'#22c55e','FMCG':'#eab308','Auto':'#f97316','Energy':'#ef4444','Power':'#dc2626','Metals':'#a855f7','Capital Goods':'#14b8a6','Defence':'#06b6d4','Cement':'#64748b','Chemicals':'#84cc16','Real Estate':'#ec4899','Telecom':'#f59e0b','Consumer':'#e879f9','Healthcare':'#34d399','Paints':'#fb923c','Conglomerate':'#a78bfa','Digital Platform':'#2dd4bf','Agri Chemicals':'#4ade80','Aviation':'#38bdf8','Travel':'#fbbf24','Infrastructure':'#94a3b8'};
+
+// ======================== TEMPLATE PORTFOLIO ========================
+function getTemplatePortfolio(){
+  return {
+    capital:100000,cash:667,sectors:['Banking','IT','Pharma','FMCG'],
+    settings:{maxStock:10,minStock:2,maxSector:35,minSector:15},
+    holdings:[
+      {s:'HDFCBANK',n:'HDFC Bank',sec:'Banking',qty:9,avg:785,cmp:785,date:'2026-06-22',score:82,conv:8,thesis:"India's largest private bank. Best-in-class asset quality, 18-20% loan growth. Benefits from rate cut cycle.",bear:"Post-merger integration drag. NIM compression in rate cut cycle."},
+      {s:'ICICIBANK',n:'ICICI Bank',sec:'Banking',qty:5,avg:1358,cmp:1358,date:'2026-06-22',score:85,conv:9,thesis:"Highest ROE (19.5%) among large private banks. Digital-first retail strategy driving strong growth.",bear:"Corporate loan cycle turning. Elevated credit costs if macro deteriorates."},
+      {s:'KOTAKBANK',n:'Kotak Mahindra Bank',sec:'Banking',qty:12,avg:399,cmp:399,date:'2026-06-22',score:78,conv:7,thesis:"Conservative lending, highest NIM (4.8-5.2%), CASA ratio ~50-52%.",bear:"Regulatory headwinds on digital lending. Slower growth vs aggressive peers."},
+      {s:'SBIN',n:'SBI',sec:'Banking',qty:4,avg:1036,cmp:1036,date:'2026-06-22',score:72,conv:6,thesis:"PSU banking leader. Benefits from government capex push and credit growth cycle.",bear:"Government interference risk. Asset quality volatility in PSU corporate book."},
+      {s:'BAJFINANCE',n:'Bajaj Finance',sec:'Banking',qty:5,avg:930,cmp:930,date:'2026-06-22',score:80,conv:8,thesis:"India's premier NBFC. Consumption proxy with strong execution.",bear:"Regulatory tightening on NBFCs. Rising competition from banks."},
+      {s:'TCS',n:'TCS',sec:'IT',qty:3,avg:2125,cmp:2125,date:'2026-06-22',score:76,conv:7,thesis:"Quality anchor. USD 9B quarterly order book, 3-4% dividend yield.",bear:"Accenture results signal demand slowdown. AI could compress margins long-term."},
+      {s:'INFY',n:'Infosys',sec:'IT',qty:5,avg:1061,cmp:1061,date:'2026-06-22',score:79,conv:8,thesis:"AI-first strategy with improving deal pipeline. Revenue guidance upgraded to 8-10% CC growth.",bear:"Client spending cuts in discretionary tech. Margin pressure from wage hikes."},
+      {s:'HCLTECH',n:'HCL Technologies',sec:'IT',qty:4,avg:1167,cmp:1167,date:'2026-06-22',score:77,conv:7,thesis:"Engineering services and cloud driving growth. Products business adds differentiation.",bear:"Products business margin volatility. Currency headwinds from EUR exposure."},
+      {s:'LTIM',n:'LTIMindtree',sec:'IT',qty:1,avg:3900,cmp:3900,date:'2026-06-22',score:74,conv:7,thesis:"Mid-cap IT growth play. L&T parentage provides large deal access.",bear:"Post-merger attrition. Margin dilution from integration costs."},
+      {s:'COFORGE',n:'Coforge',sec:'IT',qty:3,avg:1495,cmp:1495,date:'2026-06-22',score:81,conv:8,thesis:"Fastest growing large IT company at 20% revenue growth.",bear:"Travel sector cyclicality. Premium valuation vs mid-cap peers."},
+      {s:'SUNPHARMA',n:'Sun Pharma',sec:'Pharma',qty:3,avg:1851,cmp:1851,date:'2026-06-22',score:83,conv:8,thesis:"Quality leader. Specialty dermatology portfolio targeting USD 2B by FY28.",bear:"FDA compliance risk. Specialty portfolio ramp slower than expected."},
+      {s:'DRREDDY',n:"Dr Reddy's Labs",sec:'Pharma',qty:4,avg:1200,cmp:1200,date:'2026-06-22',score:80,conv:8,thesis:"Fastest growing large-cap pharma at 15% revenue growth. Novel biologics in US.",bear:"US litigation risk. gRevlimid revenue cliff after exclusivity."},
+      {s:'CIPLA',n:'Cipla',sec:'Pharma',qty:3,avg:1500,cmp:1500,date:'2026-06-22',score:78,conv:7,thesis:"Respiratory specialist. gAdvair approval potential adds USD 300M US revenue.",bear:"gAdvair approval delay risk. South Africa political instability."},
+      {s:'MANKIND',n:'Mankind Pharma',sec:'Pharma',qty:2,avg:2448,cmp:2448,date:'2026-06-22',score:75,conv:7,thesis:"India's largest domestic formulations company. Rural recovery play.",bear:"Limited US exposure. Premium valuation for domestic-only play."},
+      {s:'LUPIN',n:'Lupin',sec:'Pharma',qty:2,avg:2100,cmp:2100,date:'2026-06-22',score:73,conv:6,thesis:"Turnaround play. Respiratory and injectables driving growth.",bear:"Historical execution issues. FDA warning letter risk."},
+      {s:'ITC',n:'ITC',sec:'FMCG',qty:18,avg:293,cmp:293,date:'2026-06-22',score:84,conv:9,thesis:"Cheapest quality FMCG at 22-26x PE. 3.2% dividend yield. Hotels demerger unlocks value.",bear:"Cigarette regulatory risk. ESG concerns limiting FII flows."},
+      {s:'HINDUNILVR',n:'Hindustan Unilever',sec:'FMCG',qty:2,avg:2195,cmp:2195,date:'2026-06-22',score:77,conv:7,thesis:"India's FMCG bellwether. 5-year PAT CAGR 10.9%. Rural recovery benefits.",bear:"47x PE leaves no margin of safety. Volume growth stagnation."},
+      {s:'BRITANNIA',n:'Britannia Industries',sec:'FMCG',qty:1,avg:5250,cmp:5250,date:'2026-06-22',score:76,conv:7,thesis:"India's largest biscuit company (32% market share). Expanding into dairy.",bear:"Commodity exposure. Dairy venture unproven at scale."},
+      {s:'MARICO',n:'Marico',sec:'FMCG',qty:5,avg:812,cmp:812,date:'2026-06-22',score:74,conv:7,thesis:"Rural recovery play. Parachute brand dominance. Foods portfolio growing rapidly.",bear:"Copra price volatility. Parachute category stagnation."},
+      {s:'DABUR',n:'Dabur India',sec:'FMCG',qty:10,avg:424,cmp:424,date:'2026-06-22',score:71,conv:6,thesis:"Ayurvedic portfolio. Benefits from wellness trend. International diversification.",bear:"Competitive intensity from Patanjali. Slower urban growth."}
+    ],
+    watchlist:[
+      {s:'RELIANCE',n:'Reliance Industries',sec:'Conglomerate',thesis:'Jio + Retail demerger could unlock value.',trigger:'Below 2800 or post-demerger clarity',risks:'Regulatory scrutiny, crude dependency',conv:7},
+      {s:'TATAMOTORS',n:'Tata Motors',sec:'Auto',thesis:'EV market leader. JLR recovery.',trigger:'EV margin breakeven or PE below 15x',risks:'JLR cyclicality, China exposure',conv:7},
+      {s:'LT',n:'L&T',sec:'Capital Goods',thesis:'Capex super-cycle beneficiary. Record order book.',trigger:'Order inflow acceleration or correction below 3200',risks:'Working capital, execution delays',conv:8},
+      {s:'ASIANPAINT',n:'Asian Paints',sec:'Paints',thesis:'55% market share. Premiumization driving ASPs.',trigger:'PE correction to 45x or volume recovery to 10%+',risks:'Raw material costs, competition',conv:6},
+      {s:'DIVISLAB',n:"Divi's Labs",sec:'Pharma',thesis:'Premier CDMO/API play. Clean FDA record.',trigger:'Revenue growth to 15%+ or contract wins',risks:'Client concentration, API pricing',conv:7},
+      {s:'TITAN',n:'Titan Company',sec:'Consumer',thesis:'Tanishq dominance. CaratLane digital growth.',trigger:'PE below 55x or store addition acceleration',risks:'Gold price volatility, high valuation',conv:7},
+      {s:'POWERGRID',n:'Power Grid Corp',sec:'Power',thesis:'Regulated 12% ROE. 4.5% dividend yield.',trigger:'Dividend yield above 5%',risks:'Regulatory return compression',conv:6},
+      {s:'NTPC',n:'NTPC',sec:'Power',thesis:'Largest power generator. Massive renewable pivot.',trigger:'Renewable capacity milestones or below 1.5x P/B',risks:'Thermal ESG pressure, execution risk',conv:6},
+      {s:'TRENT',n:'Trent',sec:'Consumer',thesis:'Zudio is fastest growing fashion brand.',trigger:'Correction to 80x PE or Zudio margin expansion',risks:'Extreme valuation, fashion trend risk',conv:5},
+      {s:'PERSISTENT',n:'Persistent Systems',sec:'IT',thesis:'Mid-cap IT outperformer. Strong AI/ML capabilities.',trigger:'PE below 35x or large deal win',risks:'Client dependency, talent retention',conv:7}
+    ]
+  };
+}
+
+// ======================== STATE ========================
+let S=null; // portfolio state
+let firebaseReady=false;
+let currentUser=null;
+let db=null;
+
+// ======================== FIREBASE ========================
+const FIREBASE_CONFIG_KEY='portfoliolab_firebase_config';
+
+function getFirebaseConfig(){
+  try{ return JSON.parse(localStorage.getItem(FIREBASE_CONFIG_KEY)); }catch(e){ return null; }
+}
+
+function initFirebase(){
+  const cfg=getFirebaseConfig();
+  if(!cfg||!cfg.apiKey){ document.getElementById('firebase-warning').classList.remove('hidden'); return; }
+  try{
+    firebase.initializeApp(cfg);
+    db=firebase.firestore();
+    firebaseReady=true;
+    firebase.auth().onAuthStateChanged(user=>{
+      currentUser=user;
+      if(user) loadCloudState(user.uid);
+    });
+  }catch(e){ console.error('Firebase init failed:',e); }
+}
+
+function signInGoogle(){
+  if(!firebaseReady){ startGuest(); return; }
+  const provider=new firebase.auth.GoogleAuthProvider();
+  firebase.auth().signInWithPopup(provider).then(result=>{
+    currentUser=result.user;
+    loadCloudState(currentUser.uid);
+  }).catch(e=>{ console.error(e); alert('Sign-in failed. Continuing as guest.'); startGuest(); });
+}
+
+function signOut(){
+  if(firebaseReady) firebase.auth().signOut();
+  currentUser=null;
+  S=null;
+  localStorage.removeItem('portfoliolab_state');
+  showScreen('landing');
+}
+
+async function loadCloudState(uid){
+  if(!db) return startFromState();
+  try{
+    const doc=await db.collection('portfolios').doc(uid).get();
+    if(doc.exists){
+      S=doc.data();
+      showScreen('app');
+      renderApp();
+    } else {
+      showScreen('wizard');
+      wizInit();
+    }
+  }catch(e){ console.error(e); startFromState(); }
+}
+
+async function saveCloud(){
+  if(!firebaseReady||!currentUser||!db||!S) return;
+  try{ await db.collection('portfolios').doc(currentUser.uid).set(S); }catch(e){ console.error('Cloud save failed:',e); }
+}
+
+function saveState(){
+  if(!S) return;
+  try{ localStorage.setItem('portfoliolab_state',JSON.stringify(S)); }catch(e){}
+  saveCloud();
+}
+
+function loadLocalState(){
+  try{ return JSON.parse(localStorage.getItem('portfoliolab_state')); }catch(e){ return null; }
+}
+
+// ======================== NAVIGATION ========================
+function showScreen(name){
+  ['landing','wizard','app'].forEach(s=>{
+    document.getElementById('screen-'+s).classList.toggle('hidden',s!==name);
+  });
+}
+
+function startGuest(){
+  const local=loadLocalState();
+  if(local){
+    S=local;
+    showScreen('app');
+    renderApp();
+  } else {
+    showScreen('wizard');
+    wizInit();
+  }
+}
+
+function startFromState(){
+  const local=loadLocalState();
+  if(local){
+    S=local;
+    showScreen('app');
+    renderApp();
+  } else {
+    showScreen('wizard');
+    wizInit();
+  }
+}
+
+// ======================== WIZARD ========================
+let wizStep=5; // start at template choice
+let wizData={sectors:[],stocksPerSector:{},pickedStocks:{}};
+
+function wizInit(){
+  wizStep=5;
+  wizData={sectors:[],stocksPerSector:{},pickedStocks:{}};
+  renderWizard();
+}
+
+function renderWizard(){
+  document.querySelectorAll('.wstep').forEach(el=>{
+    el.classList.toggle('active',parseInt(el.dataset.step)===wizStep);
+  });
+  const steps=6;
+  let dots='';
+  for(let i=0;i<steps;i++) dots+=`<div class="wdot ${i<wizStep?'done':''} ${i===wizStep?'cur':''}"></div>`;
+  document.getElementById('wsteps').innerHTML=dots;
+
+  if(wizStep===1) renderSectorChips();
+  if(wizStep===2) renderStocksPerSector();
+  if(wizStep===4) renderStockPicker();
+}
+
+function wizNext(){
+  if(wizStep===0){
+    const cap=parseInt(document.getElementById('w-capital').value);
+    if(!cap||cap<10000){ alert('Min capital: ₹10,000'); return; }
+    wizData.capital=cap;
+  }
+  if(wizStep===1){
+    if(wizData.sectors.length<2){ alert('Select at least 2 sectors'); return; }
+  }
+  if(wizStep===2){
+    let total=0;
+    wizData.sectors.forEach(sec=>{
+      const v=parseInt(document.getElementById('sps-'+sec.replace(/[^a-zA-Z0-9]/g,''))?.value)||3;
+      wizData.stocksPerSector[sec]=Math.max(2,v);
+      total+=wizData.stocksPerSector[sec];
+    });
+    if(total<4){ alert('Need at least 4 total stocks'); return; }
+  }
+  if(wizStep===3){
+    wizData.settings={
+      maxStock:parseInt(document.getElementById('w-max-stock').value)||10,
+      minStock:parseInt(document.getElementById('w-min-stock').value)||2,
+      maxSector:parseInt(document.getElementById('w-max-sector').value)||35,
+      minSector:parseInt(document.getElementById('w-min-sector').value)||15
+    };
+  }
+  wizStep=Math.min(4,wizStep+1);
+  renderWizard();
+}
+
+function wizPrev(){
+  wizStep=Math.max(0,wizStep-1);
+  renderWizard();
+}
+
+function wizGotoStep(n){
+  wizStep=n;
+  renderWizard();
+}
+
+function renderSectorChips(){
+  const el=document.getElementById('sector-chips');
+  el.innerHTML=ALL_SECTORS.map(sec=>{
+    const sel=wizData.sectors.includes(sec);
+    return `<span class="wchip ${sel?'sel':''}" onclick="toggleSector('${sec}')">${sec}</span>`;
+  }).join('');
+  document.getElementById('selected-sectors-summary').textContent=
+    wizData.sectors.length>0?`Selected: ${wizData.sectors.join(', ')} (${wizData.sectors.length} sectors)`:'No sectors selected';
+}
+
+function toggleSector(sec){
+  const i=wizData.sectors.indexOf(sec);
+  if(i>=0) wizData.sectors.splice(i,1); else wizData.sectors.push(sec);
+  renderSectorChips();
+}
+
+function addCustomSector(){
+  const inp=document.getElementById('w-custom-sector');
+  const v=inp.value.trim();
+  if(v&&!wizData.sectors.includes(v)){
+    if(!ALL_SECTORS.includes(v)) ALL_SECTORS.push(v);
+    wizData.sectors.push(v);
+    inp.value='';
+    renderSectorChips();
+  }
+}
+
+function renderStocksPerSector(){
+  const el=document.getElementById('stocks-per-sector');
+  el.innerHTML=wizData.sectors.map(sec=>{
+    const id='sps-'+sec.replace(/[^a-zA-Z0-9]/g,'');
+    const v=wizData.stocksPerSector[sec]||5;
+    return `<div class="wgroup"><div class="flx"><label class="wlabel" style="color:${SECTOR_COLORS[sec]||'var(--tx)'}">${sec}</label>
+      <input type="number" class="winput" id="${id}" value="${v}" min="2" max="20" style="width:80px" onchange="updateTotalStocks()">
+    </div></div>`;
+  }).join('');
+  updateTotalStocks();
+}
+
+function updateTotalStocks(){
+  let total=0;
+  wizData.sectors.forEach(sec=>{
+    const id='sps-'+sec.replace(/[^a-zA-Z0-9]/g,'');
+    total+=parseInt(document.getElementById(id)?.value)||0;
+  });
+  document.getElementById('total-stocks-summary').textContent=`Total stocks: ${total}`;
+}
+
+function renderStockPicker(){
+  const el=document.getElementById('stock-picker-sectors');
+  let html='';
+  wizData.sectors.forEach(sec=>{
+    const target=wizData.stocksPerSector[sec]||5;
+    const picked=wizData.pickedStocks[sec]||[];
+    const color=SECTOR_COLORS[sec]||'var(--tx)';
+    html+=`<div class="card mb">
+      <div class="flx"><div class="ct" style="color:${color};margin:0">${sec} (${picked.length}/${target})</div></div>
+      <div class="stock-search mt">
+        <input class="winput" placeholder="Search stocks for ${sec}..." oninput="searchStocks(this,'${sec}')" onfocus="searchStocks(this,'${sec}')">
+        <div class="stock-results" id="sr-${sec.replace(/[^a-zA-Z0-9]/g,'')}"></div>
+      </div>
+      <div class="picked-stocks" id="ps-${sec.replace(/[^a-zA-Z0-9]/g,'')}">
+        ${picked.map(st=>`
+          <div style="display:flex;align-items:center;gap:6px;background:var(--card2);padding:6px 10px;border-radius:6px;font-size:12px">
+            <strong>${st.s}</strong>
+            <span style="color:var(--txm)">${st.n}</span>
+            <input type="number" placeholder="Qty" value="${st.qty||1}" min="1" style="width:50px;background:var(--bg);border:1px solid var(--bdr);color:var(--tx);padding:3px 6px;border-radius:4px;font-size:11px" onchange="updatePickedQty('${sec}','${st.s}',this.value)">
+            <input type="number" placeholder="Price" value="${st.price||0}" step="0.01" style="width:70px;background:var(--bg);border:1px solid var(--bdr);color:var(--tx);padding:3px 6px;border-radius:4px;font-size:11px" onchange="updatePickedPrice('${sec}','${st.s}',this.value)">
+            <button class="btn btn-sm" style="background:var(--red2);color:var(--red);padding:2px 6px" onclick="removePicked('${sec}','${st.s}')">x</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  });
+  // Cash usage summary
+  let totalUsed=0;
+  Object.values(wizData.pickedStocks).flat().forEach(st=>{totalUsed+=(st.qty||1)*(st.price||0);});
+  html+=`<div class="alert alert-i mt">Capital: ₹${(wizData.capital||100000).toLocaleString('en-IN')} | Allocated: ₹${totalUsed.toLocaleString('en-IN')} | Remaining: ₹${((wizData.capital||100000)-totalUsed).toLocaleString('en-IN')}</div>`;
+  el.innerHTML=html;
+}
+
+function searchStocks(inp,sec){
+  const q=inp.value.toLowerCase();
+  const resEl=document.getElementById('sr-'+sec.replace(/[^a-zA-Z0-9]/g,''));
+  // Show stocks matching the sector from DB + any matching query
+  const sectorStocks=NSE_DB.filter(x=>x.sec===sec);
+  const otherMatches=q.length>=2?NSE_DB.filter(x=>x.sec!==sec&&(x.s.toLowerCase().includes(q)||x.n.toLowerCase().includes(q))):[];
+  const all=[...sectorStocks,...otherMatches].filter(x=>!q||x.s.toLowerCase().includes(q)||x.n.toLowerCase().includes(q));
+  const picked=(wizData.pickedStocks[sec]||[]).map(x=>x.s);
+  const filtered=all.filter(x=>!picked.includes(x.s)).slice(0,15);
+
+  if(filtered.length>0){
+    resEl.innerHTML=filtered.map(x=>`<div class="sresult" onmousedown="pickStock('${sec}','${x.s}','${x.n.replace(/'/g,"\\'")}')"><span><span class="sym">${x.s}</span> — ${x.n}</span><span class="sec">${x.sec}</span></div>`).join('');
+    resEl.classList.add('show');
+  } else {
+    resEl.innerHTML=q.length>=2?`<div class="sresult"><span style="color:var(--txm)">No matches. You can type a custom symbol.</span></div>`:'';
+    resEl.classList.toggle('show',q.length>=2);
+  }
+  // Hide on blur after short delay
+  inp.addEventListener('blur',()=>setTimeout(()=>resEl.classList.remove('show'),200),{once:true});
+}
+
+function pickStock(sec,symbol,name){
+  if(!wizData.pickedStocks[sec]) wizData.pickedStocks[sec]=[];
+  wizData.pickedStocks[sec].push({s:symbol,n:name,qty:1,price:0});
+  renderStockPicker();
+}
+
+function removePicked(sec,symbol){
+  wizData.pickedStocks[sec]=(wizData.pickedStocks[sec]||[]).filter(x=>x.s!==symbol);
+  renderStockPicker();
+}
+
+function updatePickedQty(sec,symbol,val){
+  const st=(wizData.pickedStocks[sec]||[]).find(x=>x.s===symbol);
+  if(st) st.qty=parseInt(val)||1;
+}
+
+function updatePickedPrice(sec,symbol,val){
+  const st=(wizData.pickedStocks[sec]||[]).find(x=>x.s===symbol);
+  if(st) st.price=parseFloat(val)||0;
+}
+
+function useTemplate(){
+  const t=getTemplatePortfolio();
+  const today=new Date().toISOString().split('T')[0];
+  S={
+    inception:today, capital:t.capital, totalContributed:t.capital, cash:t.cash,
+    monthlyContribution:null, settings:t.settings,
+    sectors:t.sectors, nifty50Inception:24081,
+    holdings:t.holdings.map(h=>({...h})),
+    watchlist:t.watchlist.map(w=>({...w})),
+    trades:t.holdings.map(h=>({date:today,symbol:h.s,name:h.n,type:'BUY',qty:h.qty,price:h.avg,value:h.qty*h.avg,reason:'Initial portfolio — '+h.thesis.substring(0,60)+'...'})),
+    corpActions:[], dividends:0, realizedSTCG:0, realizedLTCG:0,
+    benchmarks:[{date:today,port:0,n50:0,nn50:0,n500:0}]
+  };
+  saveState();
+  showScreen('app');
+  renderApp();
+}
+
+function wizFinish(){
+  const today=new Date().toISOString().split('T')[0];
+  let holdings=[];
+  let trades=[];
+  let totalInvested=0;
+
+  wizData.sectors.forEach(sec=>{
+    (wizData.pickedStocks[sec]||[]).forEach(st=>{
+      const val=st.qty*(st.price||0);
+      holdings.push({s:st.s,n:st.n,sec:sec,qty:st.qty,avg:st.price||0,cmp:st.price||0,date:today,score:70,conv:7,thesis:'',bear:''});
+      trades.push({date:today,symbol:st.s,name:st.n,type:'BUY',qty:st.qty,price:st.price||0,value:val,reason:'Initial portfolio construction'});
+      totalInvested+=val;
+    });
+  });
+
+  if(holdings.length===0){ alert('Add at least one stock to each sector'); return; }
+
+  S={
+    inception:today, capital:wizData.capital, totalContributed:wizData.capital,
+    cash:wizData.capital-totalInvested,
+    monthlyContribution:null,
+    settings:wizData.settings||{maxStock:10,minStock:2,maxSector:35,minSector:15},
+    sectors:wizData.sectors, nifty50Inception:24081,
+    holdings, watchlist:[], trades, corpActions:[],
+    dividends:0, realizedSTCG:0, realizedLTCG:0,
+    benchmarks:[{date:today,port:0,n50:0,nn50:0,n500:0}]
+  };
+  saveState();
+  showScreen('app');
+  renderApp();
+}
+
+// ======================== APP RENDER ========================
+function fmt(n){
+  if(n===undefined||n===null) return '—';
+  return '₹'+n.toLocaleString('en-IN',{maximumFractionDigits:0});
+}
+function days(d1,d2){ return Math.floor((new Date(d2)-new Date(d1))/86400000); }
+function totalCurrent(){ return S.holdings.reduce((a,h)=>a+h.qty*h.cmp,0); }
+function totalInvested(){ return S.holdings.reduce((a,h)=>a+h.qty*h.avg,0); }
+function portValue(){ return totalCurrent()+S.cash; }
+function portReturn(){ return portValue()-S.totalContributed; }
+function portReturnPct(){ return S.totalContributed>0?(portReturn()/S.totalContributed*100):0; }
+
+function sectorAlloc(){
+  const tc=totalCurrent();
+  const sa={};
+  S.holdings.forEach(h=>{
+    if(!sa[h.sec]) sa[h.sec]={inv:0,cur:0,cnt:0,stocks:[]};
+    sa[h.sec].inv+=h.qty*h.avg;
+    sa[h.sec].cur+=h.qty*h.cmp;
+    sa[h.sec].cnt++;
+    sa[h.sec].stocks.push(h);
+  });
+  Object.keys(sa).forEach(s=>{ sa[s].pct=tc>0?(sa[s].cur/tc*100):0; });
+  return sa;
+}
+
+function convDots(n){ return Array(10).fill(0).map((_,i)=>`<div class="cdot${i<n?' f':''}"></div>`).join(''); }
+
+let currentTab='dashboard';
+
+function renderApp(){
+  if(!S) return;
+  // User info
+  if(currentUser){
+    document.getElementById('user-name').textContent=currentUser.displayName||currentUser.email;
+    document.getElementById('signout-btn').classList.remove('hidden');
+  } else {
+    document.getElementById('user-name').textContent='Guest';
+  }
+  document.getElementById('app-subtitle').textContent=`${S.holdings.length} stocks · ${[...new Set(S.holdings.map(h=>h.sec))].length} sectors · Since ${S.inception}`;
+
+  renderTab(currentTab);
+}
+
+function renderTab(tab){
+  currentTab=tab;
+  document.querySelectorAll('#maintabs .tab').forEach(t=>{
+    t.classList.toggle('active',t.dataset.tab===tab);
+  });
+  const c=document.getElementById('app-content');
+  switch(tab){
+    case 'dashboard': c.innerHTML=renderDashboard(); break;
+    case 'holdings': c.innerHTML=renderHoldings(); break;
+    case 'sectors': c.innerHTML=renderSectors(); break;
+    case 'trades': c.innerHTML=renderTrades(); break;
+    case 'tax': c.innerHTML=renderTax(); break;
+    case 'benchmarks': c.innerHTML=renderBenchmarks(); break;
+    case 'watchlist': c.innerHTML=renderWatchlist(); break;
+    case 'health': c.innerHTML=renderHealth(); break;
+    case 'review': c.innerHTML=renderReview(); break;
+    case 'settings': c.innerHTML=renderSettings(); break;
+  }
+}
+
+function renderDashboard(){
+  const pv=portValue(),tr=portReturn(),trp=portReturnPct(),sa=sectorAlloc(),tc=totalCurrent();
+  const sorted=[...S.holdings].map(h=>({...h,ret:(h.cmp-h.avg)/h.avg*100,pnl:(h.cmp-h.avg)*h.qty})).sort((a,b)=>b.ret-a.ret);
+  const winners=sorted.slice(0,5),losers=sorted.slice(-5).reverse();
+
+  const bars=Object.keys(sa).sort((a,b)=>sa[b].pct-sa[a].pct).map(s=>{
+    const c=SECTOR_COLORS[s]||'#666';
+    return `<div class="sbar"><span class="slbl" style="color:${c}">${s}</span><div class="pbar" style="flex:1"><div class="pfill" style="width:${sa[s].pct}%;background:${c}"></div></div><span class="spct">${sa[s].pct.toFixed(1)}%</span></div>`;
+  }).join('');
+
+  const recentTrades=(S.trades||[]).slice(-5).reverse().map(t=>
+    `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:12px"><span><span class="tag ${t.type==='BUY'?'tg':'tr'}">${t.type}</span> ${t.name||t.symbol}</span><span>${t.qty} x ${fmt(t.price)}</span></div>`
+  ).join('')||'<div style="color:var(--txm);font-size:12px;padding:8px">No recent trades</div>';
+
+  return `
+    <div class="grid g4 mb">${[
+      `<div class="card"><div class="ct">Portfolio Value</div><div class="metric">${fmt(pv)}</div><div class="msub">Since ${S.inception}</div></div>`,
+      `<div class="card"><div class="ct">Total Return</div><div class="metric ${trp>=0?'pos':'neg'}">${trp.toFixed(2)}%</div><div class="msub">${fmt(tr)} absolute</div></div>`,
+      `<div class="card"><div class="ct">Cash Balance</div><div class="metric">${fmt(S.cash)}</div><div class="msub">${(S.cash/pv*100).toFixed(1)}% of portfolio</div></div>`,
+      `<div class="card"><div class="ct">Holdings</div><div class="metric">${S.holdings.length}</div><div class="msub">${[...new Set(S.holdings.map(h=>h.sec))].length} sectors</div></div>`
+    ].join('')}</div>
+    <div class="grid g2 mb">
+      <div class="card"><div class="ct">Sector Allocation</div>${bars}</div>
+      <div class="card"><div class="ct">Recent Activity</div>${recentTrades}</div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><div class="ct">Top Winners</div><table><thead><tr><th>Stock</th><th>Return</th><th>Value</th></tr></thead><tbody>${
+        winners.map(h=>`<tr><td>${h.n}</td><td class="pos">+${h.ret.toFixed(2)}%</td><td>${fmt(h.qty*h.cmp)}</td></tr>`).join('')||'<tr><td colspan="3" style="color:var(--txm)">—</td></tr>'
+      }</tbody></table></div>
+      <div class="card"><div class="ct">Top Losers</div><table><thead><tr><th>Stock</th><th>Return</th><th>Value</th></tr></thead><tbody>${
+        losers.map(h=>`<tr><td>${h.n}</td><td class="${h.ret<0?'neg':'pos'}">${h.ret>=0?'+':''}${h.ret.toFixed(2)}%</td><td>${fmt(h.qty*h.cmp)}</td></tr>`).join('')||'<tr><td colspan="3" style="color:var(--txm)">—</td></tr>'
+      }</tbody></table></div>
+    </div>`;
+}
+
+function renderHoldings(){
+  const tc=totalCurrent();
+  const rows=S.holdings.sort((a,b)=>(b.qty*b.cmp)-(a.qty*a.cmp)).map(h=>{
+    const inv=h.qty*h.avg,cur=h.qty*h.cmp,pnl=cur-inv,ret=inv>0?(pnl/inv*100):0,alloc=tc>0?(cur/tc*100):0;
+    return `<tr style="cursor:pointer" onclick="showDetail('${h.s}')">
+      <td><strong>${h.s}</strong><br><span style="font-size:11px;color:var(--txm)">${h.n}</span></td>
+      <td><span class="tag tb">${h.sec}</span></td>
+      <td>${h.qty}</td><td>${fmt(h.avg)}</td><td>${fmt(h.cmp)}</td>
+      <td>${fmt(inv)}</td><td>${fmt(cur)}</td>
+      <td class="${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}${fmt(pnl)}</td>
+      <td class="${ret>=0?'pos':'neg'}">${ret>=0?'+':''}${ret.toFixed(2)}%</td>
+      <td>${alloc.toFixed(1)}%</td>
+      <td><div class="scircle" style="border-color:${h.score>=80?'var(--grn)':h.score>=70?'var(--yel)':'var(--red)'}">${h.score}</div></td>
+      <td><div class="cdots">${convDots(h.conv)}</div></td>
+    </tr>`;
+  }).join('');
+  return `
+    <input class="winput mb" placeholder="Search holdings..." oninput="filterHoldings(this.value)" id="hold-search">
+    <div class="card"><div style="overflow-x:auto"><table>
+      <thead><tr><th>Stock</th><th>Sector</th><th>Qty</th><th>Avg</th><th>CMP</th><th>Invested</th><th>Current</th><th>P&L</th><th>Return</th><th>Alloc%</th><th>Score</th><th>Conv</th></tr></thead>
+      <tbody id="hold-tbody">${rows}</tbody>
+    </table></div></div>`;
+}
+
+function filterHoldings(q){
+  q=q.toLowerCase();
+  const rows=document.querySelectorAll('#hold-tbody tr');
+  rows.forEach(r=>{ r.style.display=r.textContent.toLowerCase().includes(q)?'':'none'; });
+}
+
+function renderSectors(){
+  const sa=sectorAlloc();
+  const cards=Object.keys(sa).map(s=>{
+    const sec=sa[s];const pnl=sec.cur-sec.inv;const ret=sec.inv>0?(pnl/sec.inv*100):0;const c=SECTOR_COLORS[s]||'#666';
+    return `<div class="card">
+      <div class="flx mb"><div class="ct" style="color:${c};margin:0">${s}</div><span class="tag tb">${sec.cnt} stocks</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px">
+        <div>Invested: ${fmt(sec.inv)}</div><div>Current: ${fmt(sec.cur)}</div>
+        <div>P&L: <span class="${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}${fmt(pnl)}</span></div>
+        <div>Return: <span class="${ret>=0?'pos':'neg'}">${ret>=0?'+':''}${ret.toFixed(1)}%</span></div>
+      </div>
+      <div class="mt">${sec.stocks.map(st=>`<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:11px;border-bottom:1px solid var(--bdr)"><span>${st.s}</span><span>${(st.qty*st.cmp/totalCurrent()*100).toFixed(1)}%</span></div>`).join('')}</div>
+    </div>`;
+  }).join('');
+
+  const compliance=Object.keys(sa).map(s=>{
+    const p=sa[s].pct;const ok=p>=S.settings.minSector&&p<=S.settings.maxSector;
+    return `<tr><td style="color:${SECTOR_COLORS[s]||'inherit'}">${s}</td><td>${p.toFixed(1)}%</td><td>${p>=S.settings.minSector?'✓':'✗'}</td><td>${p<=S.settings.maxSector?'✓':'✗'}</td><td><span class="tag ${ok?'tg':'tr'}">${ok?'OK':'Breach'}</span></td><td>${sa[s].cnt}</td></tr>`;
+  }).join('');
+
+  return `<div class="grid g2 mb">${cards}</div>
+    <div class="card"><div class="ct">Compliance Check</div><table><thead><tr><th>Sector</th><th>Alloc%</th><th>Min ${S.settings.minSector}%</th><th>Max ${S.settings.maxSector}%</th><th>Status</th><th>#</th></tr></thead><tbody>${compliance}</tbody></table></div>`;
+}
+
+function renderTrades(){
+  const rows=[...S.trades].reverse().map(t=>
+    `<tr><td>${t.date}</td><td>${t.name||t.symbol}</td><td><span class="tag ${t.type==='BUY'?'tg':'tr'}">${t.type}</span></td><td>${t.qty}</td><td>${fmt(t.price)}</td><td>${fmt(t.value)}</td><td style="max-width:250px;font-size:11px;color:var(--txm)">${t.reason||'—'}</td></tr>`
+  ).join('');
+  const stockOpts=S.holdings.map(h=>`<option value="${h.s}">${h.s} — ${h.n}</option>`).join('');
+  return `
+    <div class="flx mb"><h3 style="font-size:15px">Trade Log</h3><button class="btn btn-p btn-sm" onclick="document.getElementById('tradeform').classList.toggle('hidden')">+ Trade</button></div>
+    <div id="tradeform" class="card mb hidden">
+      <div class="ct">Execute Trade</div>
+      <div class="fgrid">
+        <select class="finput" id="t-stock"><option value="">Select stock...</option>${stockOpts}<option value="__new">+ New stock (from watchlist/search)</option></select>
+        <select class="finput" id="t-type"><option value="BUY">BUY</option><option value="SELL">SELL</option></select>
+        <input type="number" class="finput" id="t-qty" placeholder="Quantity" min="1">
+        <input type="number" class="finput" id="t-price" placeholder="Price ₹" step="0.01">
+        <textarea class="finput" id="t-reason" placeholder="Investment rationale..." style="grid-column:1/-1"></textarea>
+        <div style="grid-column:1/-1;display:flex;gap:8px">
+          <button class="btn btn-p" onclick="execTrade()">Execute</button>
+          <button class="btn btn-s" onclick="document.getElementById('tradeform').classList.add('hidden')">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Stock</th><th>Type</th><th>Qty</th><th>Price</th><th>Value</th><th>Rationale</th></tr></thead><tbody>${rows||'<tr><td colspan="7" style="color:var(--txm)">No trades</td></tr>'}</tbody></table></div></div>`;
+}
+
+function renderTax(){
+  const today=new Date().toISOString().split('T')[0];
+  let unr=0;
+  const lots=S.holdings.map(h=>{
+    const pnl=(h.cmp-h.avg)*h.qty;unr+=pnl;const d=days(h.date,today);const lt=d>=365;
+    return `<tr><td>${h.s}</td><td>${h.date}</td><td>${h.qty}</td><td>${fmt(h.avg)}</td><td>${fmt(h.cmp)}</td><td class="${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}${fmt(pnl)}</td><td>${d}d</td><td><span class="tag ${lt?'tg':'ty'}">${lt?'LTCG':'STCG'}</span></td></tr>`;
+  }).join('');
+  return `
+    <div class="grid g4 mb">${[
+      `<div class="card"><div class="ct">Realized STCG</div><div class="metric">${fmt(S.realizedSTCG)}</div><div class="msub">Tax @ 20%</div></div>`,
+      `<div class="card"><div class="ct">Realized LTCG</div><div class="metric">${fmt(S.realizedLTCG)}</div><div class="msub">Tax @ 12.5% (above ₹1.25L)</div></div>`,
+      `<div class="card"><div class="ct">Unrealized Gains</div><div class="metric ${unr>=0?'pos':'neg'}">${fmt(unr)}</div><div class="msub">If sold today</div></div>`,
+      `<div class="card"><div class="ct">Dividends</div><div class="metric">${fmt(S.dividends||0)}</div><div class="msub">Taxed as income</div></div>`
+    ].join('')}</div>
+    <div class="card"><div class="ct">Tax Lots</div><div style="overflow-x:auto"><table><thead><tr><th>Stock</th><th>Buy Date</th><th>Qty</th><th>Cost</th><th>CMP</th><th>Unrealized</th><th>Holding</th><th>Type</th></tr></thead><tbody>${lots}</tbody></table></div></div>`;
+}
+
+function renderBenchmarks(){
+  return `
+    <div class="grid g4 mb">${[
+      `<div class="card"><div class="ct">Portfolio Return</div><div class="metric ${portReturnPct()>=0?'pos':'neg'}">${portReturnPct().toFixed(2)}%</div></div>`,
+      `<div class="card"><div class="ct">Nifty 50</div><div class="metric">24,081</div><div class="msub">Inception baseline</div></div>`,
+      `<div class="card"><div class="ct">Nifty Next 50</div><div class="metric">—</div><div class="msub">Update at review</div></div>`,
+      `<div class="card"><div class="ct">Nifty 500</div><div class="metric">—</div><div class="msub">Update at review</div></div>`
+    ].join('')}</div>
+    <div class="card"><div class="ct">Alpha Tracker</div><table><thead><tr><th>Period</th><th>Portfolio</th><th>Nifty 50</th><th>Alpha</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>Inception</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>Portfolio created</td></tr>
+    </tbody></table></div>`;
+}
+
+function renderWatchlist(){
+  const cards=(S.watchlist||[]).map(w=>{
+    return `<div class="card">
+      <div class="flx mb"><div><strong>${w.s}</strong> <span style="color:var(--txm);font-size:12px">${w.n}</span></div><span class="tag tb">${w.sec}</span></div>
+      <div style="font-size:12px;margin-bottom:6px"><strong>Thesis:</strong> ${w.thesis||'—'}</div>
+      <div style="font-size:12px;margin-bottom:6px;color:var(--grn)"><strong>Entry:</strong> ${w.trigger||'—'}</div>
+      <div style="font-size:12px;margin-bottom:6px;color:var(--red)"><strong>Risks:</strong> ${w.risks||'—'}</div>
+      <div class="flx"><div class="cdots">${convDots(w.conv||5)}</div><span style="font-size:11px;color:var(--txm)">${w.conv||5}/10</span></div>
+    </div>`;
+  }).join('');
+  return `
+    <div class="flx mb"><h3 style="font-size:15px">Watchlist</h3><button class="btn btn-p btn-sm" onclick="addWatchlistPrompt()">+ Add</button></div>
+    <div class="grid g2">${cards||'<div class="card" style="color:var(--txm)">No watchlist items</div>'}</div>`;
+}
+
+function renderHealth(){
+  const tc=totalCurrent();
+  const maxAlloc=Math.max(...S.holdings.map(h=>h.qty*h.cmp/tc*100));
+  const maxSt=S.holdings.reduce((m,h)=>h.qty*h.cmp>m.v?{v:h.qty*h.cmp,n:h.n}:m,{v:0,n:''});
+  const avgConv=(S.holdings.reduce((a,h)=>a+h.conv,0)/S.holdings.length);
+  const avgScore=(S.holdings.reduce((a,h)=>a+h.score,0)/S.holdings.length);
+  const sa=sectorAlloc();const secs=Object.keys(sa);
+  let health=50;
+  if(secs.length>=3) health+=5;
+  if(S.holdings.length>=10) health+=5;
+  if(maxAlloc<=S.settings.maxStock) health+=10;
+  if(secs.every(s=>sa[s].pct>=S.settings.minSector&&sa[s].pct<=S.settings.maxSector)) health+=10;
+  if(avgConv>=7) health+=5;
+  if(avgScore>=75) health+=5;
+  if(S.cash/portValue()<0.05) health+=5;
+  health=Math.min(100,Math.max(0,health));
+
+  const checks=[
+    {l:`${secs.length} sectors (min 2)`,ok:secs.length>=2},
+    {l:`${S.holdings.length} stocks held`,ok:S.holdings.length>=4},
+    {l:`Max alloc: ${maxAlloc.toFixed(1)}% (limit ${S.settings.maxStock}%)`,ok:maxAlloc<=S.settings.maxStock},
+    {l:'All sectors within limits',ok:secs.every(s=>sa[s].pct>=S.settings.minSector&&sa[s].pct<=S.settings.maxSector)},
+    {l:`Avg conviction: ${avgConv.toFixed(1)}/10`,ok:avgConv>=7},
+    {l:`Avg score: ${avgScore.toFixed(0)}/100`,ok:avgScore>=75},
+    {l:`Cash: ${(S.cash/portValue()*100).toFixed(1)}%`,ok:S.cash/portValue()<0.05}
+  ];
+
+  return `
+    <div class="grid g4 mb">${[
+      `<div class="card" style="text-align:center"><div class="ct">Health</div><div class="metric" style="font-size:36px;color:${health>=75?'var(--grn)':health>=50?'var(--yel)':'var(--red)'}">${health}</div><div class="msub">/100</div></div>`,
+      `<div class="card"><div class="ct">Diversification</div><div class="metric pos">${secs.length>=3?'Good':'Needs work'}</div><div class="msub">${secs.length} sectors, ${S.holdings.length} stocks</div></div>`,
+      `<div class="card"><div class="ct">Concentration</div><div class="metric ${maxAlloc<=S.settings.maxStock?'pos':'neg'}">${maxAlloc<=S.settings.maxStock?'Low':'High'}</div><div class="msub">Max ${maxAlloc.toFixed(1)}% (${maxSt.n})</div></div>`,
+      `<div class="card"><div class="ct">Avg Conviction</div><div class="metric">${avgConv.toFixed(1)}</div><div class="msub">/10</div></div>`
+    ].join('')}</div>
+    <div class="grid g3 mb">${[
+      `<div class="card"><div class="ct">CAGR — Conservative</div><div class="metric">10.5%</div><div class="msub">Margin compression scenario</div></div>`,
+      `<div class="card"><div class="ct">CAGR — Base</div><div class="metric pos">14.2%</div><div class="msub">Current trajectory</div></div>`,
+      `<div class="card"><div class="ct">CAGR — Aggressive</div><div class="metric" style="color:var(--accl)">18.8%</div><div class="msub">Re-rating + earnings cycle</div></div>`
+    ].join('')}</div>
+    <div class="card"><div class="ct">Health Checklist</div>${checks.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:12px"><span>${c.ok?'✅':'⚠️'}</span><span>${c.l}</span></div>`).join('')}</div>`;
+}
+
+function renderReview(){
+  const bearRows=S.holdings.map(h=>{
+    const sev=h.conv<=6?'High':h.conv<=7?'Medium':'Low';
+    return `<tr><td><strong>${h.s}</strong></td><td style="font-size:11px">${h.bear||'Not specified'}</td><td><span class="tag ${sev==='High'?'tr':sev==='Medium'?'ty':'tg'}">${sev}</span></td></tr>`;
+  }).join('');
+  return `
+    <div class="alert alert-i mb">Investment Committee review — update bear cases and decision notes here.</div>
+    <div class="card mb"><div class="ct">Bear Case Analysis (Challenger Agent)</div><div style="overflow-x:auto"><table><thead><tr><th>Stock</th><th>Bear Case</th><th>Severity</th></tr></thead><tbody>${bearRows}</tbody></table></div></div>`;
+}
+
+function renderSettings(){
+  const fbCfg=getFirebaseConfig();
+  return `
+    <div class="card mb"><div class="ct">Position Limits</div>
+      <div class="fgrid">${[
+        ['Max Stock %','set-maxs',S.settings.maxStock],['Min Stock %','set-mins',S.settings.minStock],
+        ['Max Sector %','set-maxsec',S.settings.maxSector],['Min Sector %','set-minsec',S.settings.minSector]
+      ].map(([l,id,v])=>`<div><label class="wlabel">${l}</label><input type="number" class="finput" id="${id}" value="${v}" style="width:100%"></div>`).join('')}</div>
+      <button class="btn btn-p btn-sm mt" onclick="saveSettings()">Save Limits</button>
+    </div>
+    <div class="card mb"><div class="ct">Monthly Contribution</div>
+      <div class="fgrid">
+        <div><label class="wlabel">Amount (₹)</label><input type="number" class="finput" id="set-contrib" value="${S.monthlyContribution||''}" placeholder="Not set" style="width:100%"></div>
+        <div><label class="wlabel">Add Cash Now</label><div style="display:flex;gap:6px"><input type="number" class="finput" id="add-cash" placeholder="₹" style="flex:1"><button class="btn btn-p btn-sm" onclick="addCash()">Add</button></div></div>
+      </div>
+    </div>
+    <div class="card mb"><div class="ct">Firebase Cloud Sync</div>
+      <p style="font-size:12px;color:var(--txm);margin-bottom:12px">${fbCfg?'✅ Firebase configured. Data syncs across devices.':'⚠️ Not configured. Data saved locally only.'}</p>
+      <details><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--accl)">Setup Instructions</summary>
+        <ol style="font-size:12px;color:var(--txm);margin-top:10px;padding-left:20px;line-height:1.8">
+          <li>Go to <a href="https://console.firebase.google.com" target="_blank">Firebase Console</a> and create a new project</li>
+          <li>Enable <strong>Authentication</strong> → Sign-in method → Google</li>
+          <li>Create <strong>Firestore Database</strong> (start in test mode)</li>
+          <li>Go to Project Settings → General → Your apps → Add web app</li>
+          <li>Copy the config object and paste below</li>
+          <li>Add your GitHub Pages domain to Authentication → Settings → Authorized domains</li>
+        </ol>
+        <textarea class="finput mt" id="fb-config" rows="8" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'>${fbCfg?JSON.stringify(fbCfg,null,2):''}</textarea>
+        <button class="btn btn-p btn-sm mt" onclick="saveFirebaseConfig()">Save Firebase Config</button>
+      </details>
+    </div>
+    <div class="card mb"><div class="ct">Data Management</div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-p btn-sm" onclick="exportJSON()">Export JSON</button>
+        <label class="btn btn-s btn-sm" style="cursor:pointer">Import JSON<input type="file" accept=".json" style="display:none" onchange="importJSON(event)"></label>
+        <button class="btn btn-sm" style="background:var(--red2);color:var(--red)" onclick="resetPortfolio()">Reset Portfolio</button>
+      </div>
+    </div>`;
+}
+
+// ======================== ACTIONS ========================
+function showDetail(sym){
+  const h=S.holdings.find(x=>x.s===sym);if(!h) return;
+  const inv=h.qty*h.avg,cur=h.qty*h.cmp,pnl=cur-inv,ret=inv>0?(pnl/inv*100):0;
+  const today=new Date().toISOString().split('T')[0];const d=days(h.date,today);
+  document.getElementById('modal-body').innerHTML=`
+    <button class="closebtn" onclick="closeModal()">✕</button>
+    <h2>${h.s} — ${h.n}</h2>
+    <div class="grid g3 mb" style="grid-template-columns:repeat(3,1fr)">${[
+      `<div class="card"><div class="ct">CMP</div><div style="font-size:18px;font-weight:700">${fmt(h.cmp)}</div></div>`,
+      `<div class="card"><div class="ct">P&L</div><div style="font-size:18px;font-weight:700" class="${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}${fmt(pnl)} (${ret>=0?'+':''}${ret.toFixed(2)}%)</div></div>`,
+      `<div class="card"><div class="ct">Holding</div><div style="font-size:18px;font-weight:700">${d} days</div></div>`
+    ].join('')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:16px">
+      <div><strong>Sector:</strong> ${h.sec}</div><div><strong>Qty:</strong> ${h.qty}</div>
+      <div><strong>Avg Cost:</strong> ${fmt(h.avg)}</div><div><strong>Invested:</strong> ${fmt(inv)}</div>
+    </div>
+    <div class="flx mb"><div><strong>Score:</strong> <span class="scircle" style="display:inline-flex;width:32px;height:32px;font-size:12px;border-color:${h.score>=80?'var(--grn)':h.score>=70?'var(--yel)':'var(--red)'}">${h.score}</span></div>
+    <div><strong>Conviction:</strong> <span class="cdots" style="display:inline-flex">${convDots(h.conv)}</span> ${h.conv}/10</div></div>
+    <div class="card mb"><div class="ct" style="color:var(--grn)">Thesis</div><div style="font-size:12px">${h.thesis||'Not specified — click Edit to add'}</div></div>
+    <div class="card mb"><div class="ct" style="color:var(--red)">Bear Case</div><div style="font-size:12px">${h.bear||'Not specified — click Edit to add'}</div></div>
+    <div class="mt" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <strong style="font-size:12px">Update:</strong>
+      CMP <input type="number" id="ud-cmp" value="${h.cmp}" class="finput" style="width:80px">
+      Score <input type="number" id="ud-score" value="${h.score}" min="0" max="100" class="finput" style="width:60px">
+      Conv <input type="number" id="ud-conv" value="${h.conv}" min="1" max="10" class="finput" style="width:50px">
+      <button class="btn btn-p btn-sm" onclick="updateHolding('${h.s}')">Save</button>
+    </div>
+    <div class="mt"><strong style="font-size:12px">Edit Thesis:</strong><textarea class="finput mt" id="ud-thesis" rows="2">${h.thesis||''}</textarea></div>
+    <div class="mt"><strong style="font-size:12px">Edit Bear Case:</strong><textarea class="finput mt" id="ud-bear" rows="2">${h.bear||''}</textarea></div>
+    <button class="btn btn-p btn-sm mt" onclick="updateHoldingText('${h.s}')">Save Text</button>`;
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+document.getElementById('modal').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
+
+function updateHolding(sym){
+  const h=S.holdings.find(x=>x.s===sym);if(!h) return;
+  h.cmp=parseFloat(document.getElementById('ud-cmp').value)||h.cmp;
+  h.score=parseInt(document.getElementById('ud-score').value)||h.score;
+  h.conv=parseInt(document.getElementById('ud-conv').value)||h.conv;
+  saveState(); renderTab(currentTab); showDetail(sym);
+}
+
+function updateHoldingText(sym){
+  const h=S.holdings.find(x=>x.s===sym);if(!h) return;
+  h.thesis=document.getElementById('ud-thesis').value;
+  h.bear=document.getElementById('ud-bear').value;
+  saveState(); renderTab(currentTab); showDetail(sym);
+}
+
+function execTrade(){
+  const sym=document.getElementById('t-stock').value;
+  const type=document.getElementById('t-type').value;
+  const qty=parseInt(document.getElementById('t-qty').value);
+  const price=parseFloat(document.getElementById('t-price').value);
+  const reason=document.getElementById('t-reason').value;
+  if(!sym||!qty||!price){alert('Fill all fields');return;}
+  const val=qty*price;const today=new Date().toISOString().split('T')[0];
+  if(type==='BUY'){
+    if(val>S.cash){alert('Insufficient cash: '+fmt(S.cash));return;}
+    S.cash-=val;
+    const ex=S.holdings.find(h=>h.s===sym);
+    if(ex){ const tc=ex.qty*ex.avg+val; ex.qty+=qty; ex.avg=tc/ex.qty; }
+    else{
+      const db=NSE_DB.find(x=>x.s===sym);
+      S.holdings.push({s:sym,n:db?.n||sym,sec:db?.sec||'Other',qty,avg:price,cmp:price,date:today,score:70,conv:7,thesis:'',bear:''});
+    }
+  } else {
+    const ex=S.holdings.find(h=>h.s===sym);
+    if(!ex||ex.qty<qty){alert('Insufficient holdings');return;}
+    S.cash+=val;
+    const pnl=(price-ex.avg)*qty;
+    if(days(ex.date,today)>=365) S.realizedLTCG+=pnl; else S.realizedSTCG+=pnl;
+    ex.qty-=qty;
+    if(ex.qty===0) S.holdings=S.holdings.filter(h=>h.s!==sym);
+  }
+  S.trades.push({date:today,symbol:sym,name:S.holdings.find(h=>h.s===sym)?.n||sym,type,qty,price,value:val,reason});
+  saveState(); renderTab('trades');
+}
+
+function addWatchlistPrompt(){
+  const sym=prompt('NSE Symbol:');if(!sym) return;
+  const db=NSE_DB.find(x=>x.s===sym.toUpperCase());
+  const name=db?.n||prompt('Company name:')||sym;
+  const sec=db?.sec||prompt('Sector:')||'Other';
+  S.watchlist=S.watchlist||[];
+  S.watchlist.push({s:sym.toUpperCase(),n:name,sec,thesis:'',trigger:'',risks:'',conv:5});
+  saveState(); renderTab('watchlist');
+}
+
+function saveSettings(){
+  S.settings.maxStock=parseInt(document.getElementById('set-maxs').value)||10;
+  S.settings.minStock=parseInt(document.getElementById('set-mins').value)||2;
+  S.settings.maxSector=parseInt(document.getElementById('set-maxsec').value)||35;
+  S.settings.minSector=parseInt(document.getElementById('set-minsec').value)||15;
+  S.monthlyContribution=parseInt(document.getElementById('set-contrib')?.value)||null;
+  saveState(); alert('Settings saved');
+}
+
+function addCash(){
+  const amt=parseFloat(document.getElementById('add-cash').value);
+  if(!amt||amt<=0){alert('Enter amount');return;}
+  S.cash+=amt; S.totalContributed+=amt;
+  S.trades.push({date:new Date().toISOString().split('T')[0],symbol:'CASH',name:'Cash Contribution',type:'BUY',qty:1,price:amt,value:amt,reason:'Monthly/additional contribution'});
+  saveState(); renderTab('settings');
+}
+
+function saveFirebaseConfig(){
+  try{
+    const cfg=JSON.parse(document.getElementById('fb-config').value);
+    localStorage.setItem(FIREBASE_CONFIG_KEY,JSON.stringify(cfg));
+    alert('Firebase config saved. Reload the page to connect.');
+  }catch(e){ alert('Invalid JSON. Paste the config object from Firebase console.'); }
+}
+
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='portfoliolab_'+new Date().toISOString().split('T')[0]+'.json';a.click();
+}
+
+function importJSON(e){
+  const f=e.target.files[0];if(!f) return;
+  const r=new FileReader();
+  r.onload=function(ev){ try{ S=JSON.parse(ev.target.result); saveState(); renderApp(); alert('Imported!'); }catch(err){ alert('Invalid file'); } };
+  r.readAsText(f);
+}
+
+function resetPortfolio(){
+  if(!confirm('Delete all portfolio data? This cannot be undone.')) return;
+  S=null; localStorage.removeItem('portfoliolab_state');
+  if(firebaseReady&&currentUser&&db) db.collection('portfolios').doc(currentUser.uid).delete();
+  showScreen('wizard'); wizInit();
+}
+
+// ======================== TABS ========================
+document.getElementById('maintabs').addEventListener('click',function(e){
+  if(e.target.classList.contains('tab')) renderTab(e.target.dataset.tab);
+});
+
+// ======================== CLOCK ========================
+function tick(){
+  const now=new Date();
+  const ist=new Date(now.toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+  const el=document.getElementById('clock');
+  if(el) el.textContent=ist.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+}
+setInterval(tick,1000);tick();
+
+// ======================== INIT ========================
+initFirebase();
+// Auto-login check
+if(!firebaseReady){
+  const local=loadLocalState();
+  if(local){ S=local; showScreen('app'); renderApp(); }
+}
+</script>
+</body>
+</html>
